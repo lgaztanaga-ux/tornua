@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Putzuko tornua: simulagailua</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1ec;--panel:#fff;--ink:#1d2a30;--line:#b9c2bc;--water:#2f86b5;--wood:#9a6434;--stone:#9aa19c;--f:#c2362b;--q:#1c5fa8;--ok:#1f7a45}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#152025;--panel:#1e2c33;--ink:#e8eeea;--line:#45575f;--stone:#66716d;--f:#ff7d6e;--q:#72b4f5;--ok:#66d092}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:16px}
+h1{margin:0 0 4px;font-size:2rem}h2{font-size:1.2rem;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:16px}
+.grid section{margin:0}
+svg{width:100%;height:auto;touch-action:none;user-select:none}
+text{fill:var(--ink);font-size:15px;font-weight:700}
+label{display:block;margin-bottom:10px}input{width:100%}
+button{font:inherit;font-weight:700;padding:10px 16px;border:2px solid var(--ink);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer;touch-action:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+table{width:100%;border-collapse:collapse}td{padding:4px 0;border-bottom:1px solid var(--line)}td+td{text-align:right;font-weight:700;white-space:nowrap}
+.f{color:var(--f)}.q{color:var(--q)}.ok{color:var(--ok);font-weight:700}
+dt{font-weight:700}dd{margin:0 0 8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Putzuko tornua</h1>
+<p>Bira eman biraderari (arrastatu heldulekua) eta atera ura putzutik. Aldatu neurriak eta begiratu zenbat indar egin behar duzun.</p>
+<div class="grid">
+<section>
+<svg id="svg" viewBox="0 -100 340 600" role="img" aria-label="Tornua, soka eta balde bat putzuan">
+  <rect x="0" y="205" width="55" height="295" fill="var(--stone)"/>
+  <rect x="245" y="205" width="95" height="295" fill="var(--stone)"/>
+  <rect x="55" y="430" width="190" height="70" fill="var(--water)" opacity=".75"/>
+  <path d="M45 205V-30M295 205V-30" stroke="var(--wood)" stroke-width="9" opacity=".6"/>
+  <path d="M10-28L170-94L330-28Z" fill="var(--f)" stroke="var(--wood)" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M55-42H285M95-59H245M134-75H206" stroke="var(--wood)" stroke-width="2"/>
+  <line id="rope" stroke="var(--wood)" stroke-width="4"/>
+  <circle id="drum" cx="170" cy="110" fill="var(--wood)"/>
+  <g id="bucket">
+    <path d="M-28 0Q0-38 28 0" fill="none" stroke="var(--ink)" stroke-width="3"/>
+    <path d="M-28 0H28L21 46H-21Z" fill="var(--stone)" stroke="var(--ink)" stroke-width="2"/>
+    <rect id="fill" x="-21" width="42" fill="var(--water)"/>
+  </g>
+  <line id="arm" x1="170" y1="110" stroke="var(--ink)" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="170" cy="110" r="5" fill="var(--panel)"/>
+  <circle id="knob" r="13" fill="var(--f)" style="cursor:grab"/>
+  <path id="qArrow" stroke="var(--q)" stroke-width="4" fill="none"/>
+  <path id="fArrow" stroke="var(--f)" stroke-width="4" fill="none"/>
+  <text id="qText" style="fill:var(--q)">Q</text>
+  <text id="fText" style="fill:var(--f)">F</text>
+  <text id="depth" x="250" y="230"></text>
+</svg>
+<p>
+  <button id="up">Igo (eutsi)</button>
+  <button id="down">Jaitsi (eutsi)</button>
+  <button id="reset">Berriro hasi</button>
+</p>
+</section>
+
+<section>
+<h2>Neurriak aldatu</h2>
+<label>Ura baldean: <b id="vL"></b><input id="L" type="range" min="0" max="20" value="10"></label>
+<label>Biraderaren erradioa (R): <b id="vR"></b><input id="R" type="range" min="20" max="60" value="40"></label>
+<label>Danborraren erradioa (r): <b id="vr"></b><input id="r" type="range" min="5" max="20" value="10"></label>
+<h2>Emaitzak</h2>
+<table>
+<tr><td class="q">Karga (Q): baldearen eta uraren pisua</td><td class="q" id="Q"></td></tr>
+<tr><td class="f">Zure indarra (F) tornuarekin</td><td class="f" id="F"></td></tr>
+<tr><td>Abantaila mekanikoa (R / r)</td><td id="AM"></td></tr>
+<tr><td>Ura goraino igotzeko birak</td><td id="turns"></td></tr>
+<tr><td>Zure eskuak egindako bidea</td><td id="path"></td></tr>
+<tr><td>Eman dituzun birak</td><td id="done"></td></tr>
+</table>
+<p id="formula"></p>
+</section>
+</div>
+
+<section>
+<h2>Erronka</h2>
+<p>Igo <b>15 litro</b> ur goraino, <b>60 N baino indar txikiagoa</b> eginez eta <b>8 bira edo gutxiago</b> emanez.</p>
+<p id="goal" aria-live="polite"></p>
+</section>
+
+<section>
+<h2>Pentsatu eta erantzun</h2>
+<ol>
+<li>Biradera luzeagoa bada, indar gehiago ala gutxiago egin behar duzu?</li>
+<li>Danborra lodiagoa bada, zer gertatzen da indarrarekin? Eta bira kopuruarekin?</li>
+<li>Tornuak indarra aurrezten du. Zure eskuak bide bera egiten al du?</li>
+<li>Non ikusi duzu antzeko makinarik? Eman bi adibide.</li>
+</ol>
+</section>
+
+<section>
+<h2>Hitzak</h2>
+<dl>
+<dt>Tornua</dt><dd>Zilindro bat eta biradera bat dituen makina. Soka bat biltzen du pisuak igotzeko.</dd>
+<dt>Biradera</dt><dd>Eskuarekin biratzen dugun heldulekua.</dd>
+<dt>Danborra</dt><dd>Soka biltzen den zilindroa.</dd>
+<dt>Erradioa</dt><dd>Zirkuluaren erditik ertzera dagoen distantzia.</dd>
+<dt>Karga (Q)</dt><dd>Igo nahi dugun pisua.</dd>
+<dt>Indarra (F)</dt><dd>Guk egiten duguna. Newtonetan (N) neurtzen da.</dd>
+<dt>Abantaila mekanikoa</dt><dd>Makinak gure indarra zenbat aldiz “biderkatzen” duen.</dd>
+<dt>Palankaren legea</dt><dd>F · R = Q · r. Biradera zenbat eta luzeagoa, orduan eta indar gutxiago.</dd>
+</dl>
+<p><small>Oharra: simulagailu honek ez du marruskadura kontuan hartzen. Benetako tornu batean indar pixka bat gehiago egin behar da. 1 litro urek 1 kg pisatzen du, eta balde hutsak 2 kg.</small></p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const H=5; // putzuaren sakonera (m)
+let h=0,timer=null,drag=null;
+const num=(x,d=1)=>x.toFixed(d).replace('.',',');
+function set(el,a){for(const k in a)$(el).setAttribute(k,a[k])}
+function draw(){
+  const L=+$('L').value,R=+$('R').value,r=+$('r').value;
+  const Q=(2+L)*9.8,F=Q*r/R,turns=H/(2*Math.PI*r/100),th=h/(r/100);
+  const Rp=R*1.6,rp=r*1.6,x=170-rp,y=420-h/H*180;
+  const kx=170+Rp*Math.cos(th),ky=110+Rp*Math.sin(th);
+  set('drum',{r:rp});
+  set('rope',{x1:x,y1:110,x2:x,y2:y-19});
+  set('bucket',{transform:`translate(${x} ${y})`});
+  set('fill',{y:44-L*2,height:L*2});
+  set('arm',{x2:kx,y2:ky});set('knob',{cx:kx,cy:ky});
+  // Q beherantz; F biraderarekiko perpendikularra
+  set('qArrow',{d:`M${x} ${y+48}v32m-6-9l6 9 6-9`});
+  set('qText',{x:x+10,y:y+74});
+  const len=15+F/6,ux=-Math.sin(th),uy=Math.cos(th),sx=kx+ux*24,sy=ky+uy*24,ex=sx+ux*len,ey=sy+uy*len;
+  set('fArrow',{d:`M${sx} ${sy}L${ex} ${ey}M${ex-ux*10-uy*6} ${ey-uy*10+ux*6}L${ex} ${ey}L${ex-ux*10+uy*6} ${ey-uy*10-ux*6}`});
+  set('fText',{x:ex+6,y:ey});
+  $('depth').textContent=h>=H?'Goian!':`${num(H-h)} m falta`;
+  $('vL').textContent=L+' L';$('vR').textContent=R+' cm';$('vr').textContent=r+' cm';
+  $('Q').textContent=num(Q)+' N';$('F').textContent=num(F)+' N';
+  $('AM').textContent=num(R/r);$('turns').textContent=num(turns);
+  $('path').textContent=num(turns*2*Math.PI*R/100)+' m';
+  $('done').textContent=num(th/(2*Math.PI));
+  $('formula').textContent=`F = Q · r / R = ${num(Q)} · ${r} / ${R} = ${num(F)} N`;
+  const okF=F<60,okT=turns<=8,okL=L===15,g=$('goal');
+  g.className=okF&&okT&&okL&&h>=H?'ok':'';
+  g.textContent=g.className?'Lortu duzu! Oso ondo.':
+    `${okL?'✅':'❌'} 15 litro   ${okF?'✅':'❌'} indarra   ${okT?'✅':'❌'} birak   ${h>=H?'✅':'❌'} goraino`;
+}
+function move(dh){h=Math.min(H,Math.max(0,h+dh));draw()}
+const stop=()=>{clearInterval(timer);timer=null};
+for(const [id,s] of [['up',1],['down',-1]]){
+  const b=$(id),go=()=>{stop();timer=setInterval(()=>move(s*.15*$('r').value/100),30)};
+  b.onpointerdown=go;
+  b.onpointerup=b.onpointerleave=b.onpointercancel=b.onblur=stop;
+  b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)go()};
+  b.onkeyup=stop;
+}
+const angle=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('svg').getScreenCTM().inverse());return Math.atan2(p.y-110,p.x-170)};
+$('knob').onpointerdown=e=>{drag=angle(e);$('knob').setPointerCapture(e.pointerId)};
+$('knob').onpointermove=e=>{
+  if(drag===null)return;
+  const a=angle(e);let d=a-drag;
+  d=Math.atan2(Math.sin(d),Math.cos(d));drag=a;
+  move(d*$('r').value/100);
+};
+$('knob').onpointerup=$('knob').onpointercancel=()=>drag=null;
+$('reset').onclick=()=>{h=0;draw()};
+for(const id of ['L','R','r'])$(id).oninput=draw;
+draw();
+</script>
+</body>
+</html>
